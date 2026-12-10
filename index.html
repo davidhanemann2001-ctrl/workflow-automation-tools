@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workflow Automation Tools — Quick Text &amp; List Cleaner</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #238636;
+      --accent-hover: #2ea043;
+      --secondary: #21262d;
+      --secondary-hover: #30363d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 1.5rem 1rem;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1.4rem;
+    }
+
+    p.subtitle {
+      margin: 0 0 1.25rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      padding: 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9rem;
+      resize: vertical;
+    }
+
+    textarea:focus {
+      outline: 2px solid #58a6ff;
+      border-color: transparent;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    button {
+      padding: 0.6rem 0.95rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--secondary);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--secondary-hover);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: rgba(240, 246, 252, 0.1);
+      color: #ffffff;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .status {
+      margin-top: 0.75rem;
+      min-height: 1.2rem;
+      font-size: 0.85rem;
+      color: #3fb950;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Quick Text &amp; List Cleaner</h1>
+    <p class="subtitle">Zero-dependency utility to clean, deduplicate, sort, and format text lists locally in your browser.</p>
+
+    <textarea id="input" placeholder="Paste your lines or text list here..."></textarea>
+
+    <div class="stats">
+      <span id="lineCount">Lines: 0</span>
+      <span id="charCount">Characters: 0</span>
+    </div>
+
+    <div class="actions">
+      <button class="primary" onclick="cleanAndDeduplicate()">Clean &amp; Deduplicate</button>
+      <button onclick="sortLines(false)">Sort A–Z</button>
+      <button onclick="sortLines(true)">Sort Z–A</button>
+      <button onclick="toLowercase()">lowercase</button>
+      <button onclick="copyText()">Copy Result</button>
+      <button onclick="clearText()">Clear</button>
+    </div>
+
+    <div id="status" class="status" aria-live="polite"></div>
+  </main>
+
+  <script>
+    const inputEl = document.getElementById("input");
+    const lineCountEl = document.getElementById("lineCount");
+    const charCountEl = document.getElementById("charCount");
+    const statusEl = document.getElementById("status");
+
+    function updateStats() {
+      const value = inputEl.value;
+      const lines = value.length === 0 ? 0 : value.split(/\r?\n/).length;
+      lineCountEl.textContent = `Lines: ${lines}`;
+      charCountEl.textContent = `Characters: ${value.length}`;
+    }
+
+    function setStatus(message) {
+      statusEl.textContent = message;
+      clearTimeout(setStatus._timer);
+      setStatus._timer = setTimeout(() => {
+        statusEl.textContent = "";
+      }, 2500);
+    }
+
+    function getCleanLines() {
+      return inputEl.value
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+    }
+
+    function cleanAndDeduplicate() {
+      const original = getCleanLines();
+      const unique = [...new Set(original)];
+      inputEl.value = unique.join("\n");
+      updateStats();
+      setStatus(`Done: ${unique.length} unique line(s) kept.`);
+    }
+
+    function sortLines(descending) {
+      const lines = getCleanLines().sort((a, b) => a.localeCompare(b));
+      if (descending) lines.reverse();
+      inputEl.value = lines.join("\n");
+      updateStats();
+      setStatus(descending ? "Sorted Z–A." : "Sorted A–Z.");
+    }
+
+    function toLowercase() {
+      inputEl.value = inputEl.value.toLowerCase();
+      updateStats();
+      setStatus("Converted to lowercase.");
+    }
+
+    async function copyText() {
+      if (!inputEl.value) {
+        setStatus("Nothing to copy.");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(inputEl.value);
+        setStatus("Copied to clipboard.");
+      } catch {
+        inputEl.select();
+        document.execCommand("copy");
+        setStatus("Copied to clipboard.");
+      }
+    }
+
+    function clearText() {
+      inputEl.value = "";
+      updateStats();
+      setStatus("Cleared.");
+    }
+
+    inputEl.addEventListener("input", updateStats);
+    updateStats();
+  </script>
+</body>
+</html>
